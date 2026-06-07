@@ -1,0 +1,28 @@
+name: PackAndPublish
+on:
+  push:
+    branches:
+      - main
+jobs:
+  pack-and-publish:
+    permissions:
+      id-token: write
+      contents: read
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@master
+    - uses: nuget/setup-nuget@v3
+      with:
+        nuget-version: '5.x'
+        
+    - name: Pack Solidworks
+      run: nuget pack AC.Interop.Solidworks.nuspec -OutputDirectory .\packages\
+
+    - name: NuGet Login
+      uses: NuGet/login@v1
+      id: login
+      with:
+        user: ${{ secrets.NUGET_USER }}
+      
+    - name: Push package
+      run: nuget push .\packages\*.nupkg -apikey "${{ steps.login.outputs.NUGET_API_KEY }}" -source https://api.nuget.org/v3/index.json
